@@ -27,6 +27,18 @@ def _resolve_dtype(dtype_name: str):
     return getattr(torch, dtype_name)
 
 
+def _infer_executorch_variant_from_model_id(model_id: str):
+    lower = model_id.lower()
+    for key, model_class, params_file in (
+        ("0.8b", "qwen3_5_0_8b", "0_8b_config.json"),
+        ("2b", "qwen3_5_2b", "2b_config.json"),
+        ("4b", "qwen3_5_4b", "4b_config.json"),
+    ):
+        if key in lower:
+            return model_class, params_file
+    return None, None
+
+
 def main():
     parser = argparse.ArgumentParser(
         description = "Prepare Qwen3.5 checkpoint artifacts for ExecuTorch phone deployment."
@@ -83,8 +95,38 @@ def main():
     )
 
     checkpoint_dir.mkdir(parents = True, exist_ok = True)
-    model.save_pretrained(str(checkpoint_dir))
-    tokenizer.save_pretrained(str(checkpoint_dir))
+    if is_qat_mode:
+        # QAT models should be materialized with save_pretrained_torchao.
+        model.save_pretrained_torchao(str(checkpoint_dir), tokenizer = tokenizer)
+        checkpoint_dir = checkpoint_dir.parent / f"{checkpoint_dir.name}-torchao"
+    else:
+        model.save_pretrained(str(checkpoint_dir))
+        tokenizer.save_pretrained(str(checkpoint_dir))
+
+    model_class, params_file = _infer_executorch_variant_from_model_id(args.model_id)
+    converted_checkpoint = output_dir / "qwen3_5_meta.pth"
+    pte_output = output_dir / "qwen3_5_fp32.pte"
+
+    convert_cmd = (
+        "python examples/models/qwen3_5/convert_weights.py "
+        f"{checkpoint_dir} {converted_checkpoint}"
+    )
+
+    if model_class is None:
+        export_cmd = (
+            "Qwen3.5 model size not yet wired in this helper for ExecuTorch export. "
+            "Use one of: 0.8B, 2B, 4B."
+        )
+    else:
+        export_cmd = (
+            "PATH=/tmp/flatbuffers-build:$PATH PYTHONPATH=..:third-party/ao "
+            "python -m extension.llm.export.export_llm "
+            "--config examples/models/qwen3_5/config/qwen3_5_xnnpack_fp32.yaml "
+            f"+base.model_class={model_class} "
+            f"+base.params=examples/models/qwen3_5/config/{params_file} "
+            f"+base.checkpoint={converted_checkpoint} "
+            f"+export.output_name={pte_output}"
+        )
 
     metadata = {
         "model_id": args.model_id,
@@ -93,15 +135,8 @@ def main():
         "full_finetuning": full_finetuning,
         "qat_scheme": qat_scheme,
         "checkpoint_dir": str(checkpoint_dir),
-        "executorch_convert_example": (
-            "python examples/models/qwen3_5/convert_weights.py "
-            f"--checkpoint {checkpoint_dir} --output {output_dir / 'qwen3_5_weights.pt'}"
-        ),
-        "executorch_export_example": (
-            "python -m extension.llm.export.export_llm "
-            f"--checkpoint {output_dir / 'qwen3_5_weights.pt'} "
-            f"--output_dir {output_dir / 'executorch_export'}"
-        ),
+        "executorch_convert_example": convert_cmd,
+        "executorch_export_example": export_cmd,
     }
     (output_dir / "export_metadata.json").write_text(
         json.dumps(metadata, indent = 2) + "\n",

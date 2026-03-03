@@ -110,7 +110,7 @@ Qwen_3_5_Small_Meta = ModelMeta(
     model_version = "3.5",
     model_sizes = ["0.8", "2", "4", "9"],
     model_info_cls = Qwen3_5ModelInfo,
-    is_multimodal = True,
+    is_multimodal = False,
     quant_types = [QuantType.NONE, QuantType.GGUF],
 )
 
@@ -122,7 +122,7 @@ Qwen_3_5_Large_Meta = ModelMeta(
     model_version = "3.5",
     model_sizes = ["27", "35B-A3B", "122B-A10B", "397B-A17B"],
     model_info_cls = Qwen3_5ModelInfo,
-    is_multimodal = True,
+    is_multimodal = False,
     quant_types = [QuantType.NONE, QuantType.GGUF],
 )
 
@@ -134,7 +134,7 @@ Qwen_3_5_Large_Base_Meta = ModelMeta(
     model_version = "3.5",
     model_sizes = ["35B-A3B"],
     model_info_cls = Qwen3_5ModelInfo,
-    is_multimodal = True,
+    is_multimodal = False,
     quant_types = [QuantType.NONE, QuantType.GGUF],
 )
 

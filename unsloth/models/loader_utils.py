@@ -159,10 +159,13 @@ def __get_model_name(
         return new_model_name
 
     elif load_in_4bit and SUPPORTS_FOURBIT and lower_model_name in FLOAT_TO_INT_MAPPER:
-        # Support returning original full -bnb-4bit name if specified specifically
-        # since we'll map it to the dynamic version instead
+        # If a user explicitly passes a -bnb-4bit model name, prefer that name
+        # unless the mapper points to a non-bnb fallback (e.g. Qwen3.5 compat aliases).
         if lower_model_name.endswith("-bnb-4bit"):
-            return lower_model_name
+            mapped_name = FLOAT_TO_INT_MAPPER[lower_model_name]
+            if mapped_name.endswith("-bnb-4bit"):
+                return lower_model_name
+            return mapped_name
 
         new_model_name = FLOAT_TO_INT_MAPPER[lower_model_name]
         # logger.warning_once(

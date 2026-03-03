@@ -77,6 +77,7 @@ def test_qwen3_5_registry_entries_and_quant_types():
     assert all(
         m.quant_type in {QuantType.NONE, QuantType.GGUF} for m in qwen3_5_models
     )
+    assert all(m.is_multimodal is False for m in qwen3_5_models)
     assert not any("bnb-4bit" in m.model_path for m in qwen3_5_models)
 
 
