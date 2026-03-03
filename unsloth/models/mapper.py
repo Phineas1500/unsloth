@@ -772,6 +772,62 @@ __INT_TO_FLOAT_MAPPER = \
         "mistralai/Mistral-Small-3.1-24B-Base-2503",
         "unsloth/Mistral-Small-3.1-24B-Base-2503-bnb-4bit",
     ),
+    # Qwen3.5 models
+    # NOTE: Qwen3.5 currently does not publish dedicated BnB/Dynamic model repos.
+    # We still map all official and compatibility aliases to the mirrored Unsloth IDs
+    # so `load_in_4bit=True` can quantize on the fly and keep a stable UX.
+    "unsloth/Qwen3.5-0.8B" : (
+        "unsloth/Qwen3.5-0.8B",
+        "Qwen/Qwen3.5-0.8B",
+    ),
+    "unsloth/Qwen3.5-2B" : (
+        "unsloth/Qwen3.5-2B",
+        "Qwen/Qwen3.5-2B",
+    ),
+    "unsloth/Qwen3.5-4B" : (
+        "unsloth/Qwen3.5-4B",
+        "Qwen/Qwen3.5-4B",
+    ),
+    "unsloth/Qwen3.5-9B" : (
+        "unsloth/Qwen3.5-9B",
+        "Qwen/Qwen3.5-9B",
+    ),
+    "unsloth/Qwen3.5-0.8B-Base" : (
+        "unsloth/Qwen3.5-0.8B-Base",
+        "Qwen/Qwen3.5-0.8B-Base",
+    ),
+    "unsloth/Qwen3.5-2B-Base" : (
+        "unsloth/Qwen3.5-2B-Base",
+        "Qwen/Qwen3.5-2B-Base",
+    ),
+    "unsloth/Qwen3.5-4B-Base" : (
+        "unsloth/Qwen3.5-4B-Base",
+        "Qwen/Qwen3.5-4B-Base",
+    ),
+    "unsloth/Qwen3.5-9B-Base" : (
+        "unsloth/Qwen3.5-9B-Base",
+        "Qwen/Qwen3.5-9B-Base",
+    ),
+    "unsloth/Qwen3.5-27B" : (
+        "unsloth/Qwen3.5-27B",
+        "Qwen/Qwen3.5-27B",
+    ),
+    "unsloth/Qwen3.5-35B-A3B" : (
+        "unsloth/Qwen3.5-35B-A3B",
+        "Qwen/Qwen3.5-35B-A3B",
+    ),
+    "unsloth/Qwen3.5-35B-A3B-Base" : (
+        "unsloth/Qwen3.5-35B-A3B-Base",
+        "Qwen/Qwen3.5-35B-A3B-Base",
+    ),
+    "unsloth/Qwen3.5-122B-A10B" : (
+        "unsloth/Qwen3.5-122B-A10B",
+        "Qwen/Qwen3.5-122B-A10B",
+    ),
+    "unsloth/Qwen3.5-397B-A17B" : (
+        "unsloth/Qwen3.5-397B-A17B",
+        "Qwen/Qwen3.5-397B-A17B",
+    ),
     "unsloth/Qwen3-0.6B-unsloth-bnb-4bit" : {
         "8" : (
             "Qwen/Qwen3-0.6B-FP8",
@@ -1408,3 +1464,37 @@ for key, values in __INT_TO_FLOAT_MAPPER.items():
 
     for value in values:
         FLOAT_TO_INT_MAPPER[value.lower()] = lowered_key
+
+# Qwen3.5 currently ships plain/GGUF/FP8 model IDs without dedicated
+# `-bnb-4bit` and `-unsloth-bnb-4bit` repos. Add these compatibility aliases
+# so users can pass familiar names while still resolving to the valid base ID.
+_QWEN3_5_COMPAT_ALIASES = (
+    ("unsloth/Qwen3.5-0.8B", "Qwen/Qwen3.5-0.8B"),
+    ("unsloth/Qwen3.5-2B", "Qwen/Qwen3.5-2B"),
+    ("unsloth/Qwen3.5-4B", "Qwen/Qwen3.5-4B"),
+    ("unsloth/Qwen3.5-9B", "Qwen/Qwen3.5-9B"),
+    ("unsloth/Qwen3.5-0.8B-Base", "Qwen/Qwen3.5-0.8B-Base"),
+    ("unsloth/Qwen3.5-2B-Base", "Qwen/Qwen3.5-2B-Base"),
+    ("unsloth/Qwen3.5-4B-Base", "Qwen/Qwen3.5-4B-Base"),
+    ("unsloth/Qwen3.5-9B-Base", "Qwen/Qwen3.5-9B-Base"),
+    ("unsloth/Qwen3.5-27B", "Qwen/Qwen3.5-27B"),
+    ("unsloth/Qwen3.5-35B-A3B", "Qwen/Qwen3.5-35B-A3B"),
+    ("unsloth/Qwen3.5-35B-A3B-Base", "Qwen/Qwen3.5-35B-A3B-Base"),
+    ("unsloth/Qwen3.5-122B-A10B", "Qwen/Qwen3.5-122B-A10B"),
+    ("unsloth/Qwen3.5-397B-A17B", "Qwen/Qwen3.5-397B-A17B"),
+)
+for unsloth_name, official_name in _QWEN3_5_COMPAT_ALIASES:
+    for alias in (
+        unsloth_name + "-bnb-4bit",
+        unsloth_name + "-unsloth-bnb-4bit",
+        official_name + "-bnb-4bit",
+        official_name + "-unsloth-bnb-4bit",
+    ):
+        lowered_alias = alias.lower()
+        lowered_unsloth_name = unsloth_name.lower()
+        INT_TO_FLOAT_MAPPER[alias] = unsloth_name
+        INT_TO_FLOAT_MAPPER[lowered_alias] = lowered_unsloth_name
+        FLOAT_TO_INT_MAPPER[alias] = unsloth_name
+        FLOAT_TO_INT_MAPPER[lowered_alias] = lowered_unsloth_name
+        MAP_TO_UNSLOTH_16bit[alias] = unsloth_name
+        MAP_TO_UNSLOTH_16bit[lowered_alias] = unsloth_name
